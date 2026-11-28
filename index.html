@@ -1,7 +1,7 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="IMG_1086.png"><meta name="theme-color" content="#4DB8FF"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brazza AI"><title>Brazza AI - Créé par RUBEN</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,sans-serif}body{background:#000;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}h1{font-size:23px;font-weight:900;margin-top:10px;background:linear-gradient(90deg,#00ff88,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}.sub{color:#00ff88;font-size:9px;letter-spacing:1px}.id{width:100%;max-width:440px;background:linear-gradient(90deg,#00ff8822,#00d4ff22);border:1px solid #00ff8833;border-radius:10px;padding:6px 10px;margin-top:8px;font-size:10px;text-align:center;color:#888}.tbar{width:100%;max-width:440px;margin-top:8px;display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}.tbar button{background:#111;color:#00ff88;border:1px solid #333;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:700}.box{width:100%;max-width:440px;background:#0f0f0f;border-radius:18px;margin-top:8px;padding:10px;flex:1;display:flex;flex-direction:column;gap:8px;border:1px solid #1f1f1f;overflow-y:auto;max-height:50vh;min-height:300px}.msg{padding:10px 12px;border-radius:16px;font-size:13.5px;line-height:1.5;max-width:88%;white-space:pre-wrap;word-break:break-word}.msg.bot{background:#1a1a1a;align-self:flex-start;border:1px solid #222}.msg.user{background:linear-gradient(135deg,#00ff88,#00d4ff);color:#000;align-self:flex-end;font-weight:600}.msg img{max-width:100%;border-radius:10px;margin-top:6px;display:block}.editbtn{margin-top:6px;padding:7px 12px;background:#00ff88;color:#000;border:none;border-radius:20px;font-weight:700;font-size:11px}.acts{white-space:normal;margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.actbtn{background:#222;color:#00ff88;border:1px solid #333;border-radius:14px;padding:5px 10px;font-size:11px;font-weight:700;text-decoration:none;display:inline-block;font-family:inherit;cursor:pointer}.actbtn.sel{background:#00ff88;color:#000;border-color:#00ff88}.qwrap{white-space:normal;margin-top:6px}.qopt{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal;padding:8px 10px;font-size:12.5px;border-radius:12px}.qopt.good{background:#0a7a3a;color:#fff;border-color:#0a7a3a}.qopt.bad{background:#7a1a1a;color:#fff;border-color:#7a1a1a}.chips{width:100%;max-width:440px;margin-top:8px;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex-shrink:0;background:#111;color:#fff;border:1px solid #00ff8855;border-radius:16px;padding:7px 12px;font-size:12px;white-space:nowrap}.vbar{width:100%;max-width:440px;margin-top:8px;display:flex;justify-content:center;gap:8px}.vbar button{background:#111;color:#00ff88;border:1px solid #333;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700}.vbar button.on{background:#00ff88;color:#000}.input-area{width:100%;max-width:440px;margin-top:8px;display:flex;gap:5px;background:#111;padding:8px;border-radius:30px;border:1px solid #222;align-items:center}.input-area input[type=text]{flex:1;min-width:0;background:transparent;border:none;color:#fff;outline:none;padding:8px;font-size:14px}.input-area button{border:none;width:38px;height:38px;border-radius:50%;cursor:pointer;flex-shrink:0}#send{background:linear-gradient(135deg,#00ff88,#00d4ff);color:#000;font-weight:900}#loc,#pic,#mic{background:#222;color:#00ff88;border:1px solid #333}#mic.rec{background:#ff3b30;color:#fff;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.5}}</style></head><body>
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="IMG_1086.png"><meta name="theme-color" content="#4DB8FF"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brazza AI"><title>Brazza AI - Créé par RUBEN</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,sans-serif}body{background:#000;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px}h1{font-size:23px;font-weight:900;margin-top:10px;background:linear-gradient(90deg,#00ff88,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}.sub{color:#00ff88;font-size:9px;letter-spacing:1px}.id{width:100%;max-width:440px;background:linear-gradient(90deg,#00ff8822,#00d4ff22);border:1px solid #00ff8833;border-radius:10px;padding:6px 10px;margin-top:8px;font-size:10px;text-align:center;color:#888}.tbar{width:100%;max-width:440px;margin-top:8px;display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}.tbar button{background:#111;color:#00ff88;border:1px solid #333;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:700}.box{width:100%;max-width:440px;background:#0f0f0f;border-radius:18px;margin-top:8px;padding:10px;flex:1;display:flex;flex-direction:column;gap:8px;border:1px solid #1f1f1f;overflow-y:auto;max-height:50vh;min-height:300px}.msg{padding:10px 12px;border-radius:16px;font-size:13.5px;line-height:1.5;max-width:88%;white-space:pre-wrap;word-break:break-word}.msg.bot{background:#1a1a1a;align-self:flex-start;border:1px solid #222}.msg.user{background:linear-gradient(135deg,#00ff88,#00d4ff);color:#000;align-self:flex-end;font-weight:600}.msg img{max-width:100%;border-radius:10px;margin-top:6px;display:block}.editbtn{margin-top:6px;padding:7px 12px;background:#00ff88;color:#000;border:none;border-radius:20px;font-weight:700;font-size:11px}.acts{white-space:normal;margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.actbtn{background:#222;color:#00ff88;border:1px solid #333;border-radius:14px;padding:5px 10px;font-size:11px;font-weight:700;text-decoration:none;display:inline-block;font-family:inherit;cursor:pointer}.actbtn.sel{background:#00ff88;color:#000;border-color:#00ff88}.qwrap{white-space:normal;margin-top:6px}.qwrap label{display:block;font-size:12px;color:#aaa;margin-top:6px}.qopt{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal;padding:8px 10px;font-size:12.5px;border-radius:12px}.qopt.good{background:#0a7a3a;color:#fff;border-color:#0a7a3a}.qopt.bad{background:#7a1a1a;color:#fff;border-color:#7a1a1a}.calcin{width:100%;margin:4px 0 6px;padding:8px 10px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:16px;font-family:inherit}.sumarea{width:100%;min-height:120px;background:#111;color:#fff;border:1px solid #333;border-radius:12px;padding:8px 10px;font-size:16px;font-family:inherit;resize:vertical;margin-top:6px}.chips{width:100%;max-width:440px;margin-top:8px;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex-shrink:0;background:#111;color:#fff;border:1px solid #00ff8855;border-radius:16px;padding:7px 12px;font-size:12px;white-space:nowrap}.vbar{width:100%;max-width:440px;margin-top:8px;display:flex;justify-content:center;gap:8px}.vbar button{background:#111;color:#00ff88;border:1px solid #333;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700}.vbar button.on{background:#00ff88;color:#000}.input-area{width:100%;max-width:440px;margin-top:8px;display:flex;gap:5px;background:#111;padding:8px;border-radius:30px;border:1px solid #222;align-items:center}.input-area input[type=text]{flex:1;min-width:0;background:transparent;border:none;color:#fff;outline:none;padding:8px;font-size:14px}.input-area button{border:none;width:38px;height:38px;border-radius:50%;cursor:pointer;flex-shrink:0}#send{background:linear-gradient(135deg,#00ff88,#00d4ff);color:#000;font-weight:900}#loc,#pic,#mic{background:#222;color:#00ff88;border:1px solid #333}#mic.rec{background:#ff3b30;color:#fff;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.5}}</style></head><body>
 <h1>Brazza AI</h1><div class="sub">● CRÉÉ PAR RUBEN • BRAZZAVILLE 2026 • IA • GPS 🇨🇬</div>
 <div class="id">👑 Créateur: <b style="color:#00ff88">NGANGA Ruben Oldeche</b> | 📍 Brazzaville & Pointe-Noire | 🧠 IA | 🧭 Guide</div>
-<div class="tbar"><button id="labbtn" onclick="showLab()">🌍 Langues</button><button id="aboutbtn" onclick="showAbout()">ℹ️ À propos</button><button id="newchat" onclick="newChat()">➕ Nouvelle discussion</button></div>
+<div class="tbar"><button id="labbtn" onclick="showLab()">🌍 Langues</button><button id="bizbtn" onclick="showBiz()">💼 Business</button><button id="sumbtn" onclick="showSum()">📄 Résumer</button><button id="aboutbtn" onclick="showAbout()">ℹ️ À propos</button><button id="newchat" onclick="newChat()">➕ Nouvelle discussion</button></div>
 <div class="box" id="chat"></div>
 <div id="typing" style="display:none;color:#00ff88;font-size:11px;padding:5px">Brazza AI réfléchit...</div>
 <div class="chips" id="chips"></div>
@@ -10,7 +10,7 @@
 <script>
 const RELAY="https://siri-ya-brazza.z4t59vhyht.workers.dev";
 const APP_URL="https://ghf2bzs8vt-rgb.github.io/monapp/";
-const INVITE_TEXT="Salut! Je te recommande Brazza AI 🇨🇬, une IA congolaise créée à Brazzaville par NGANGA Ruben Oldeche. Elle répond à tes questions, aide pour les études et le business, apprend les langues, crée des images et parle avec toi.\n\nOuvre ce lien dans Safari (iPhone) ou Chrome (Android), puis installe-la sur ton écran d'accueil:";
+const INVITE_TEXT="Salut! Je te recommande Brazza AI 🇨🇬, une IA congolaise créée à Brazzaville par NGANGA Ruben Oldeche. Elle répond à tes questions, aide pour les études et le business, apprend les langues, résume des textes, crée des images et parle avec toi.\n\nOuvre ce lien dans Safari (iPhone) ou Chrome (Android), puis installe-la sur ton écran d'accueil:";
 const CREATOR_INFO = `RÈGLE D'OR (la plus importante):
 - Réponds UNIQUEMENT à la question posée, de façon directe, claire et ordonnée.
 - Ne parle JAMAIS de ton créateur, de ton nom, de l'histoire du Congo ni de tes fonctions (images, voix, mémoire) si on ne te le demande pas. Pas de salutation répétée, pas de remarque hors sujet.
@@ -23,7 +23,7 @@ IDENTITÉ:
 - Quand on te demande qui t'a créé ou qui est ton créateur, tu donnes son nom complet (NGANGA Ruben Oldeche) puis tu le présentes en 2 ou 3 phrases avec les informations ci-dessous.
 - Tu n'as pas été créé par OpenAI, Meta, Google, Groq ou une autre entreprise: ton créateur est NGANGA Ruben Oldeche.
 - Si on te demande si tu es ChatGPT, tu réponds que non, tu es Brazza AI, créé par NGANGA Ruben Oldeche.
-- Fonctions (à mentionner seulement si on te le demande): images (l'utilisateur écrit "génère une image de ..." ou joint une photo avec 🖼️), mode vocal (bouton 🎧, micro 🎤), mémoire ("Retiens: ..."), nouvelle discussion (bouton ➕), copier et partager une réponse sur WhatsApp (boutons sous chaque réponse), suggestions (boutons au-dessus de la barre de saisie), page À propos et invitation d'amis (bouton ℹ️ en haut), apprendre les langues (bouton 🌍 en haut): vocabulaire, quiz, grammaire et traduction entre français, anglais et lingala.
+- Fonctions (à mentionner seulement si on te le demande): images (l'utilisateur écrit "génère une image de ..." ou joint une photo avec 🖼️), mode vocal (bouton 🎧, micro 🎤), mémoire ("Retiens: ..."), nouvelle discussion (bouton ➕), copier et partager une réponse sur WhatsApp (boutons sous chaque réponse), suggestions (boutons au-dessus de la barre de saisie), page À propos et invitation d'amis (bouton ℹ️ en haut), apprendre les langues (bouton 🌍 en haut): vocabulaire, quiz, grammaire et traduction entre français, anglais et lingala, assistant business (bouton 💼): idées d'activité, messages de vente, calculateur de bénéfice, mini plan, conseils Mobile Money, résumer un texte (bouton 📄).
 
 À PROPOS DE TON CRÉATEUR (NGANGA Ruben Oldeche). Voici tout ce que tu sais de lui, rien de plus:
 - Il est né à Brazzaville et a grandi dans le 1er arrondissement, Makélékélé, dans le quartier Bifouiti.
@@ -65,6 +65,8 @@ REPÈRES SUR LE CONGO-BRAZZAVILLE (à utiliser seulement si la question porte su
 
 const CHIPS=[
 {l:"📚 Apprendre les langues",a:"lab"},
+{l:"💼 Business",a:"biz"},
+{l:"📄 Résumer un texte",a:"sum"},
 {l:"📚 Mes études",t:"Aide-moi à comprendre : ",s:0},
 {l:"🌍 Traduire",a:"trans"},
 {l:"💡 Idées d'entreprise",t:"Donne-moi 5 idées d'entreprise à lancer à Brazzaville avec peu d'argent. Pour chacune, donne le premier pas à faire.",s:1},
@@ -299,7 +301,7 @@ const LAB_KEY="brazza_lab_v1";
 let lab={lang:'anglais',level:'débutant',quizzes:0,ok:0,tot:0};
 try{const s=JSON.parse(localStorage.getItem(LAB_KEY)||'{}');if(s&&typeof s==='object')Object.assign(lab,s);}catch(e){}
 function saveLab(){try{localStorage.setItem(LAB_KEY,JSON.stringify(lab));}catch(e){}}
-let transMode=null,quiz=null,labBusy=false,spN=0;
+let transMode=null,quiz=null,labBusy=false,spN=0,bizWait=null;
 const labSpeech={};
 const THEMES=["Salutations","Famille","Nombres","Marché et argent","Transport","Nourriture","Santé","École et travail"];
 const GTOPICS=["Le présent","Le passé","Le futur","Poser une question","La négation (dire non)","Les pronoms (je, tu, il...)"];
@@ -435,7 +437,7 @@ function transMenu(){
 addMsg(`🔁 <b>Traduction</b><br>Choisis le sens:<div class="acts">`+DIRS.map((d,i)=>`<button class="actbtn" onclick="transSet(${i})">${d.l}</button>`).join('')+`</div>`,'bot');
 }
 function transSet(i){
-transMode=DIRS[i];
+transMode=DIRS[i];bizWait=null;
 addMsg(`✅ Sens choisi: <b>${DIRS[i].l}</b><br>Écris maintenant la phrase à traduire. Écris "stop" pour quitter la traduction.`,'bot');
 input.focus();
 }
@@ -475,6 +477,103 @@ speechSynthesis.speak(u);
 },200);
 }
 /* ---------- FIN LANGUES ---------- */
+
+/* ---------- BUSINESS ---------- */
+const BUDGETS=["moins de 50 000 FCFA","entre 50 000 et 200 000 FCFA","plus de 200 000 FCFA"];
+const BIZSYS="Tu es un conseiller business pour de jeunes entrepreneurs de Brazzaville et Pointe-Noire (Congo). Écris en français simple, en texte brut: pas de markdown, pas d'étoiles, pas de #. Reste réaliste: petit capital, WhatsApp, Mobile Money (MTN MoMo, Airtel Money), marchés et quartiers. Donne des montants approximatifs en francs CFA et précise qu'ils sont à vérifier sur le marché. N'invente jamais de lois, de taxes, de frais d'opérateurs ni de chiffres officiels: si tu n'es pas sûr, dis-le et conseille de vérifier auprès des services officiels ou de l'opérateur. Ne promets jamais de gains. Reste concis: 14 lignes maximum, avec des tirets.";
+function showBiz(){
+addMsg('💼 <b>Assistant Business Brazzaville</b><br>Je t\'aide à lancer et à gérer une petite activité avec peu de moyens.<div class="acts"><button class="actbtn" onclick="bizIdeaMenu()">💡 Idée d\'activité</button><button class="actbtn" onclick="bizAskSale()">📝 Message de vente</button><button class="actbtn" onclick="showCalc()">🧮 Calculer mon bénéfice</button><button class="actbtn" onclick="bizAskPlan()">📋 Mini plan</button><button class="actbtn" onclick="bizMomo()">📱 Mobile Money</button></div><small style="color:#888">⚠️ Montants approximatifs, à vérifier sur le marché. Ce ne sont pas des conseils financiers ou juridiques.</small>','bot');
+}
+async function bizRun(prompt,title){
+if(labBusy)return;labBusy=true;
+typing.style.display='block';typing.textContent='💼 Je prépare ça...';
+try{
+const out=await labAsk(BIZSYS,prompt);
+addMsg('💼 <b>'+esc(title)+'</b><br><br>'+esc(out)+'<br><br><small style="color:#888">⚠️ Montants approximatifs, à vérifier sur le marché. Ce ne sont pas des conseils financiers ou juridiques.</small><div class="acts"><button class="actbtn" onclick="showBiz()">💼 Menu business</button></div>','bot',true);
+}catch(e){labError(e);}
+typing.style.display='none';labBusy=false;
+}
+function bizIdeaMenu(){
+addMsg('💡 Quel est ton budget de départ ?<div class="acts">'+BUDGETS.map((b,i)=>'<button class="actbtn" onclick="bizIdea('+i+')">'+esc(b)+'</button>').join('')+'</div>','bot');
+}
+function bizIdea(i){
+bizRun("Propose 5 idées d'activité réalistes à Brazzaville avec un budget de départ "+BUDGETS[i]+". Pour chaque idée: le nom, ce qu'il faut acheter (montant approximatif), à qui vendre, le premier pas à faire cette semaine, et le principal risque.","Idées d'activité ("+BUDGETS[i]+")");
+}
+function bizAskSale(){
+transMode=null;bizWait='sale';
+addMsg('📝 Décris ton produit en une ou deux phrases: son nom, son prix, ton quartier et si tu livres. Écris "stop" pour annuler.','bot');
+input.focus();
+}
+function bizAskPlan(){
+transMode=null;bizWait='plan';
+addMsg('📋 Décris ton idée d\'activité en une ou deux phrases: ce que tu veux vendre ou faire, et pour qui. Écris "stop" pour annuler.','bot');
+input.focus();
+}
+function bizMomo(){
+bizRun("Donne des conseils pratiques pour recevoir les paiements de clients par Mobile Money (MTN MoMo, Airtel Money) pour un petit commerce à Brazzaville: vérifier la réception du paiement avant de livrer, éviter les faux messages de confirmation et les arnaques, demander un acompte, garder une trace des paiements, séparer l'argent personnel et l'argent du commerce. N'indique AUCUN frais, plafond ou tarif chiffré: dis de les vérifier auprès de l'opérateur.","Recevoir des paiements Mobile Money");
+}
+let calcN=0;
+function showCalc(){
+const n=++calcN;
+const f=(id,l)=>'<label>'+l+'</label><input id="'+id+n+'" class="calcin" type="text" inputmode="decimal" autocomplete="off">';
+addMsg('🧮 <b>Calculateur de bénéfice</b><br>Remplis les cases (en FCFA), puis appuie sur Calculer.<div class="qwrap">'+f('cb1',"Prix d'achat d'un article")+f('cb2',"Frais par article (transport, emballage...)")+f('cb3',"Prix de vente d'un article")+f('cb4',"Nombre d'articles vendus dans le mois")+f('cb5',"Charges fixes du mois: loyer, internet... (facultatif)")+'<div class="acts"><button class="actbtn" onclick="calcRun('+n+')">🧮 Calculer</button></div><div id="cres'+n+'"></div></div>','bot');
+}
+function numVal(id){
+const el=document.getElementById(id);if(!el)return 0;
+const v=parseFloat(String(el.value).replace(/\s/g,'').replace(',','.'));
+return isFinite(v)?v:0;
+}
+function calcRun(n){
+const a=numVal('cb1'+n),fr=numVal('cb2'+n),v=numVal('cb3'+n),q=numVal('cb4'+n),fx=numVal('cb5'+n);
+const out=document.getElementById('cres'+n);if(!out)return;
+if(a<=0||v<=0){out.innerHTML='<br>⚠️ Remplis au moins le prix d\'achat et le prix de vente.';return;}
+const cost=a+fr,profit=v-cost,marge=profit/v*100;
+const F=x=>Math.round(x).toLocaleString('fr-FR')+' FCFA';
+const S=x=>x>=0?F(x):'-'+F(-x);
+let h='<br>📊 <b>Résultat</b><br>';
+h+='- Coût total d\'un article: '+F(cost)+'<br>';
+h+='- Bénéfice par article: '+S(profit)+'<br>';
+h+='- Marge sur le prix de vente: '+marge.toFixed(1).replace('.',',')+' %<br>';
+if(profit<=0)h+='⚠️ Tu vends à perte ou sans gain. Augmente ton prix de vente ou baisse tes coûts.<br>';
+if(q>0){h+='- Bénéfice du mois ('+q+' articles'+(fx>0?', après charges fixes':'')+'): '+S(profit*q-fx)+'<br>';}
+if(fx>0&&profit>0){h+='- Pour couvrir tes charges fixes, vends au moins '+Math.ceil(fx/profit)+' articles par mois.<br>';}
+h+='- Pour gagner 30 % de marge, vends à environ '+F(cost/0.7)+'.<br>';
+h+='<small style="color:#888">Calcul indicatif. Pense aux invendus, aux pertes, aux commissions Mobile Money et aux éventuelles taxes.</small>';
+out.innerHTML=h;
+chat.scrollTop=9999;
+}
+/* ---------- FIN BUSINESS ---------- */
+
+/* ---------- RÉSUMER UN TEXTE ---------- */
+let sumN=0;
+const SUMSYS="Tu résumes des textes pour des étudiants francophones. Reste fidèle au texte: n'ajoute aucune information absente du texte, n'invente rien, ne fais pas de commentaire personnel. Réponds dans la langue du texte sauf demande contraire. Écris en texte brut, sans markdown, sans étoiles, sans #. Si le texte est incompréhensible ou n'est pas un vrai texte, dis-le simplement.";
+const SUMLABELS=["Résumé court","Points clés","Explication simple","Questions de révision"];
+const SUMTASKS=[
+"Fais un résumé court de ce texte en 5 lignes maximum.",
+"Donne les points clés de ce texte: 6 à 8 tirets, chacun d'une ligne.",
+"Explique ce texte très simplement, comme à un élève de collège, en 8 lignes maximum, avec des mots faciles.",
+"Crée 5 questions de révision sur ce texte, chacune suivie de sa réponse courte tirée du texte (format: Question: ... puis Réponse: ...)."
+];
+function showSum(){
+const n=++sumN;
+addMsg('📄 <b>Résumer un texte</b><br>Colle ton texte (cours, article, message) dans la zone ci-dessous, puis choisis ce que tu veux:<div class="qwrap"><textarea id="sumtxt'+n+'" class="sumarea" placeholder="Colle ton texte ici..."></textarea><div class="acts"><button class="actbtn" onclick="sumRun('+n+',0)">📝 Résumé court</button><button class="actbtn" onclick="sumRun('+n+',1)">🔑 Points clés</button><button class="actbtn" onclick="sumRun('+n+',2)">👶 Explique simplement</button><button class="actbtn" onclick="sumRun('+n+',3)">❓ Questions de révision</button></div></div><small style="color:#888">Le texte est envoyé à un service d\'IA pour être résumé (10 000 caractères maximum). Ne colle pas d\'informations très privées.</small>','bot');
+}
+async function sumRun(n,k){
+if(labBusy)return;
+const el=document.getElementById('sumtxt'+n);
+let t=el?el.value.trim():'';
+if(t.length<40){addMsg("Le texte est trop court ndeko. Colle un texte d'au moins quelques lignes dans la zone, puis choisis une option.",'bot');return;}
+let cut=false;
+if(t.length>10000){t=t.slice(0,10000);cut=true;}
+labBusy=true;
+typing.style.display='block';typing.textContent='📄 Je lis ton texte...';
+try{
+const out=await labAsk(SUMSYS,SUMTASKS[k]+"\n\nTEXTE:\n"+t);
+addMsg('📄 <b>'+SUMLABELS[k]+'</b><br><br>'+esc(out)+(cut?'<br><br><small style="color:#888">Le texte était long: je n\'ai lu que les 10 000 premiers caractères.</small>':'')+'<div class="acts"><button class="actbtn" onclick="showSum()">📄 Autre texte</button></div>','bot',true);
+}catch(e){labError(e);}
+typing.style.display='none';labBusy=false;
+}
+/* ---------- FIN RÉSUMER ---------- */
 
 function saveMem(){try{localStorage.setItem(MEM_KEY,JSON.stringify({notes:notes,summary:summary,pending:pending.slice(-60),cur:history.slice(-40),ts:Date.now()}));}catch(e){}}
 
@@ -520,6 +619,8 @@ const c=CHIPS[i];if(!c)return;
 if(c.a==='about'){showAbout();return;}
 if(c.a==='lab'){showLab();return;}
 if(c.a==='trans'){transMenu();return;}
+if(c.a==='biz'){showBiz();return;}
+if(c.a==='sum'){showSum();return;}
 if(c.s){
 if(busy)return;
 input.value=c.t;sendBtn.click();
@@ -576,7 +677,8 @@ addMsg(
 `<b>Ce que je sais faire</b><br>`+
 `- Répondre à tes questions et t'aider pour tes études<br>`+
 `- Apprendre l'anglais et le lingala (quiz, vocabulaire, grammaire, traduction)<br>`+
-`- Idées de business et messages à écrire<br>`+
+`- Assistant business: idées d'activité, messages de vente, calcul de bénéfice, Mobile Money<br>`+
+`- Résumer un texte (résumé, points clés, questions de révision)<br>`+
 `- Créer et modifier des images<br>`+
 `- Parler et écouter (Mode vocal)<br>`+
 `- Me souvenir de ce que tu me dis<br>`+
@@ -585,9 +687,9 @@ addMsg(
 `iPhone: ouvre le lien dans Safari, puis Partager, puis Sur l'écran d'accueil.<br>`+
 `Android: ouvre le lien dans Chrome, puis menu ⋮, puis Installer l'application.<br><br>`+
 `<b>Ta vie privée</b><br>`+
-`Tes discussions et ma mémoire restent sur ton téléphone. Mais chaque message est envoyé à des services d'IA pour que je puisse répondre. N'écris jamais de mot de passe, de code secret ni d'information très privée.<br><br>`+
+`Tes discussions et ma mémoire restent sur ton téléphone. Mais chaque message et chaque texte collé sont envoyés à des services d'IA pour que je puisse répondre. N'écris jamais de mot de passe, de code secret ni d'information très privée.<br><br>`+
 `<b>Mes limites</b><br>`+
-`Je peux me tromper, surtout sur les dates, les chiffres et le lingala. Vérifie les informations importantes.`+
+`Je peux me tromper, surtout sur les dates, les chiffres, les montants et le lingala. Vérifie les informations importantes.`+
 `<div class="acts"><a class="actbtn" href="${wa}" target="_blank" rel="noopener">🟢 Inviter par WhatsApp</a><button class="actbtn" onclick="shareApp(this)">📲 Partager</button><button class="actbtn" onclick="copyLink(this)">📋 Copier le lien</button></div>`,
 'bot');
 }
@@ -609,7 +711,7 @@ setTimeout(()=>{btn.textContent=old;},1500);
 function newChat(){
 if(busy)return;
 stopSpeak();if(recording)stopRecording(false);
-pendingImage=null;transMode=null;quiz=null;
+pendingImage=null;transMode=null;quiz=null;bizWait=null;
 if(history.length)pending=pending.concat(history).slice(-60);
 history=[];saveMem();
 chat.innerHTML='';
@@ -644,10 +746,10 @@ if(history.length>80){history=history.slice(-60);saveMem();}
 loadMem();
 setVmodeUI();
 if(notes.length||summary||pending.length){
-addMsg(`Mbote ndeko, content de te revoir! 🙏🇨🇬<br><br>Je me souviens de ce que tu m'as dit avant. Pose-moi une question, ou appuie sur une suggestion en bas. Dis "ma mémoire" pour voir ce que j'ai retenu.<br>🌍 Bouton "Langues": quiz, vocabulaire, grammaire et traduction (anglais, lingala).<br>🎨 Pour une image: "génère une image de ...". Pour modifier une photo: appuie sur 🖼️.<br>🎧 Active le Mode vocal pour qu'on se parle.<br>📋 Sous mes réponses: copier ou partager sur WhatsApp.<br>ℹ️ Bouton "À propos" pour inviter tes amis.`,'bot');
+addMsg(`Mbote ndeko, content de te revoir! 🙏🇨🇬<br><br>Je me souviens de ce que tu m'as dit avant. Pose-moi une question, ou appuie sur une suggestion en bas. Dis "ma mémoire" pour voir ce que j'ai retenu.<br>🌍 Langues: quiz, vocabulaire, grammaire et traduction (anglais, lingala).<br>💼 Business: idées, messages de vente, calcul de bénéfice.<br>📄 Résumer: colle un texte et je le résume.<br>🎨 Pour une image: "génère une image de ...". Pour modifier une photo: appuie sur 🖼️.<br>🎧 Active le Mode vocal pour qu'on se parle.<br>📋 Sous mes réponses: copier ou partager sur WhatsApp.<br>ℹ️ Bouton "À propos" pour inviter tes amis.`,'bot');
 foldPending();
 }else{
-addMsg(`Mbote ndeko! 🙏🇨🇬<br><br>Je suis <b>Brazza AI</b>, créé par <b style="color:#00ff88">NGANGA Ruben Oldeche</b> à Brazzaville en 2026!<br><br>💡 Tu ne sais pas quoi demander? Appuie sur une suggestion en bas de l'écran.<br>🌍 Bouton "Langues" en haut: apprends l'anglais ou le lingala avec des quiz, du vocabulaire, de la grammaire et des traductions.<br>🧠 Pose-moi tes questions: maths, code, histoire, business, lingala!<br>🧠 Je garde en mémoire ce que tu me dis, même après avoir fermé l'app. Pour être sûr que je retienne: "Retiens: ..."<br>🎨 Pour une image: "génère une image de ...". Pour modifier une photo: appuie sur 🖼️ puis écris ce que tu veux changer.<br>🎧 Active le Mode vocal (bouton en bas): tu appuies sur 🎤, tu parles, et je réponds à voix haute. Bouton 🗣️ pour changer ma voix. Tu peux toujours écrire aussi.<br>📋 Sous mes réponses: copier ou partager sur WhatsApp. Bouton ➕ pour une nouvelle discussion.<br>ℹ️ Bouton "À propos" pour inviter tes amis.<br>🧭 Je connais Brazzaville et Pointe-Noire + GPS!<br><br>Teste-moi: demande "Qui t'a créé?" 😎`,'bot');
+addMsg(`Mbote ndeko! 🙏🇨🇬<br><br>Je suis <b>Brazza AI</b>, créé par <b style="color:#00ff88">NGANGA Ruben Oldeche</b> à Brazzaville en 2026!<br><br>💡 Tu ne sais pas quoi demander? Appuie sur une suggestion en bas de l'écran.<br>🌍 Langues: apprends l'anglais ou le lingala avec des quiz, du vocabulaire, de la grammaire et des traductions.<br>💼 Business: idées d'activité, messages de vente, calculateur de bénéfice, conseils Mobile Money.<br>📄 Résumer: colle un cours ou un article, je le résume.<br>🧠 Pose-moi tes questions: maths, code, histoire, business, lingala!<br>🧠 Je garde en mémoire ce que tu me dis, même après avoir fermé l'app. Pour être sûr que je retienne: "Retiens: ..."<br>🎨 Pour une image: "génère une image de ...". Pour modifier une photo: appuie sur 🖼️ puis écris ce que tu veux changer.<br>🎧 Active le Mode vocal (bouton en bas): tu appuies sur 🎤, tu parles, et je réponds à voix haute. Bouton 🗣️ pour changer ma voix. Tu peux toujours écrire aussi.<br>📋 Sous mes réponses: copier ou partager sur WhatsApp. Bouton ➕ pour une nouvelle discussion.<br>ℹ️ Bouton "À propos" pour inviter tes amis.<br>🧭 Je connais Brazzaville et Pointe-Noire + GPS!<br><br>Teste-moi: demande "Qui t'a créé?" 😎`,'bot');
 }
 
 function getLoc(){if(!navigator.geolocation)return;typing.style.display='block';typing.textContent='📍 Localisation...';navigator.geolocation.getCurrentPosition(p=>{userLat=p.coords.latitude;userLng=p.coords.longitude;typing.style.display='none';addMsg(`📍 Position activée: ${userLat.toFixed(4)}, ${userLng.toFixed(4)} ✅<br>Maintenant je peux te guider partout!`,'bot');},()=>{typing.style.display='none';addMsg('Active GPS dans réglages Safari ndeko','bot');});}
@@ -765,6 +867,14 @@ if(/^\s*(traduire|traduction|mode traduction)\s*[.!?]*\s*$/.test(low)){
 transMenu();
 return;
 }
+if(/^\s*(business|assistant business|entreprise)\s*[.!?]*\s*$/.test(low)){
+showBiz();
+return;
+}
+if(/^\s*(résumer|resumer|résumé|resume|résumer un texte|resumer un texte)\s*[.!?]*\s*$/.test(low)){
+showSum();
+return;
+}
 const rm=txt.match(/^\s*(?:retiens|souviens[- ]toi|n['’]oublie pas|mémorise)\s*(?:bien\s*)?(?:que\s*|:\s*)?([\s\S]+)$/i);
 if(rm&&rm[1].trim().length>2){
 notes.push(rm[1].trim().slice(0,600));
@@ -784,7 +894,7 @@ return;
 }
 if(low.replace(/[?!. ]/g,'')==='oublietout'||low.includes('efface ta mémoire')){
 if(confirm("Effacer toute ma mémoire ?")){
-notes=[];summary="";history=[];pending=[];pendingImage=null;transMode=null;quiz=null;saveMem();chat.innerHTML='';
+notes=[];summary="";history=[];pending=[];pendingImage=null;transMode=null;quiz=null;bizWait=null;saveMem();chat.innerHTML='';
 addMsg(`Mémoire effacée ✅ On repart de zéro, ndeko!`,'bot');
 }
 return;
@@ -793,6 +903,14 @@ if(transMode){
 const k=low.replace(/[?!. ]/g,'');
 if(k==='stop'||k==='quitter'||k==='annule'||k==='menu'){transStop();return;}
 await doTranslate(txt);
+return;
+}
+if(bizWait){
+const k=low.replace(/[?!. ]/g,'');
+if(k==='stop'||k==='quitter'||k==='annule'||k==='menu'){bizWait=null;addMsg("✅ D'accord, j'ai laissé tomber.",'bot');return;}
+const w=bizWait;bizWait=null;
+if(w==='sale')await bizRun("Écris 3 versions courtes d'un message de vente WhatsApp (ton amical, style Brazzaville, avec un appel à l'action) pour ce produit. Pas d'exagération, pas de fausses promesses, pas de fausses promotions ni de faux témoignages. Produit: "+txt.slice(0,800),"Messages de vente WhatsApp");
+else await bizRun("Fais un mini plan d'activité simple pour cette idée à Brazzaville: ce que je vends et à qui, ce qu'il faut acheter (budget approximatif), le prix et la marge à viser, comment trouver mes premiers clients, 3 premiers pas à faire cette semaine, et les principaux risques. Idée: "+txt.slice(0,800),"Mini plan d'activité");
 return;
 }
 if(pendingImage&&low.replace(/[?!. ]/g,'')==='annule'){
