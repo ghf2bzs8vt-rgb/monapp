@@ -623,4 +623,834 @@ const m=txt.match(/\{[\s\S]*\}/);if(!m)return null;
 let o;try{o=JSON.parse(m[0]);}catch(e){return null;}
 const arr=o&&(o.q||o.questions);
 if(!Array.isArray(arr))return null;
-const ok=arr.filter(x=>x&&typeof x.question==='string'&&Array.isArray(x.options)&&x.options.length===4&&x.options.every(s=>typeof s==='string')&&Number.isInteger(x.answer)&&x.answer>=0&&x.answer
+const ok=arr.filter(x=>x&&typeof x.question==='string'&&Array.isArray(x.options)&&x.options.length===4&&x.options.every(s=>typeof s==='string')&&Number.isInteger(x.answer)&&x.answer>=0&&x.answer<4)
+.map(x=>({q:x.question,o:x.options,a:x.answer,e:String(x.explain||x.explanation||'')}));
+return ok.length>=3?ok.slice(0,6):null;
+}
+function shuffleItem(it){
+const idx=[0,1,2,3];
+for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=idx[i];idx[i]=idx[j];idx[j]=t;}
+return {q:it.q,o:idx.map(k=>it.o[k]),a:idx.indexOf(it.a),e:it.e};
+}
+async function verifyQuiz(items){
+try{
+const txt=items.map((it,k)=>(k+1)+". "+it.q+"\n"+it.o.map((o,j)=>"ABCD"[j]+") "+o).join("\n")+"\nRéponse indiquée : "+"ABCD"[it.a]).join("\n\n");
+const out=await labAsk("Tu es un correcteur expert de "+lname()+", extrêmement rigoureux.","Vérifie ce quiz. Une question est VALIDE seulement si: la réponse indiquée est correcte, une seule option est correcte, et l'énoncé est clair et sans faute. Réponds UNIQUEMENT par du JSON: {\"ok\":[numéros des questions valides]}.\n\n"+txt,{t:0,effort:'medium',max:1800});
+const m=out.match(/\{[\s\S]*\}/);if(!m)return items;
+const o=JSON.parse(m[0]);
+if(!Array.isArray(o.ok))return items;
+return items.filter((it,k)=>o.ok.indexOf(k+1)>=0);
+}catch(e){return items;}
+}
+function labQuizMenu(){
+addMsg(`<b>Quiz illimités</b><br>Sur quoi veux-tu t'entraîner ? Tu peux enchaîner autant de séries que tu veux.<div class="acts"><button class="actbtn" onclick="labQuiz('m',0)">Mélange</button><button class="actbtn" onclick="labQuizVocab()">Vocabulaire</button><button class="actbtn" onclick="labQuizGram()">Grammaire</button></div>`,'bot');
+}
+function labQuizVocab(){
+addMsg(`Choisis un thème :<div class="acts">`+THEMES.map((t,i)=>`<button class="actbtn" onclick="labQuiz('v',${i})">${esc(t)}</button>`).join('')+`</div>`,'bot');
+}
+function labQuizGram(){
+addMsg(`Choisis un point de grammaire :<div class="acts">`+gTopics().map((t,i)=>`<button class="actbtn" onclick="labQuiz('g',${i})">${esc(t)}</button>`).join('')+`</div>`,'bot');
+}
+function quizSubject(kind,i){
+if(kind==='v')return {label:"vocabulaire : "+THEMES[i],p:"le vocabulaire du thème « "+THEMES[i]+" »"};
+if(kind==='g'){const t=gTopics()[i]||gTopics()[0];return {label:"grammaire : "+t,p:"le point de grammaire « "+t+" »"};}
+return {label:"mélange",p:"un mélange de grammaire, de vocabulaire et de traduction"};
+}
+async function labQuiz(kind,i){
+if(labBusy)return;labBusy=true;
+const sub=quizSubject(kind,i);
+if(!quizCtx||quizCtx.kind!==kind||quizCtx.i!==i||quizCtx.lang!==lab.lang)quizSeen=[];
+quizCtx={kind:kind,i:i,lang:lab.lang};
+typing.style.display='block';typing.textContent='Préparation et vérification du quiz...';
+let items=null,err=null;
+for(let t=0;t<2&&!items;t++){
+try{
+const prompt="Crée un quiz de 6 questions à choix multiple pour apprendre "+lname()+", niveau "+lab.level+", sur "+sub.p+". "+(quizSeen.length?"Ne répète pas ces questions déjà posées : "+quizSeen.slice(-30).join(" | ")+". ":"")+"Réponds UNIQUEMENT par du JSON valide, sans aucun texte autour, de cette forme: {\"q\":[{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explain\":\"...\"}]}. Règles: exactement 4 options; une seule est correcte et incontestable; pas d'option « toutes les réponses » ni « aucune »; answer est l'index (0 à 3) de la bonne option; explain est une explication courte en français; les 3 mauvaises options sont plausibles mais clairement fausses; les questions sont variées (règle, forme, traduction, correction d'une faute, mot manquant); la difficulté correspond exactement au niveau demandé; vérifie l'orthographe et la grammaire de chaque phrase.";
+const out=await labAsk(labSys(),prompt,{t:0.3,effort:'medium',max:3500});
+let cand=parseQuiz(out);
+if(!cand){err=new Error("quiz illisible");continue;}
+cand=await verifyQuiz(cand);
+if(cand.length>=3)items=cand.slice(0,5).map(shuffleItem);
+else err=new Error("questions non vérifiées");
+}catch(e){err=e;}
+}
+typing.style.display='none';labBusy=false;
+if(!items){labError(err);return;}
+items.forEach(it=>quizSeen.push(it.q.slice(0,90)));
+quiz={items:items,i:0,score:0,label:sub.label};
+addMsg(`<b>Quiz : ${esc(sub.label)}</b> (${lab.lang}, niveau ${lab.level})`+(lab.lang==='lingala'?`<br><small style="color:#9b9b96">⚠️ Mon lingala est limité : une réponse peut être fausse. Fais valider par une personne qui le parle bien.</small>`:''),'bot');
+quizAsk();
+}
+function quizAsk(){
+const it=quiz.items[quiz.i];
+const opts=it.o.map((o,k)=>`<button class="actbtn qopt" onclick="quizPick(this,${k})">${'ABCD'[k]}) ${esc(o)}</button>`).join('');
+addMsg(`<b>Question ${quiz.i+1} sur ${quiz.items.length}</b><br>${esc(it.q)}<div class="qwrap">${opts}</div>`,'bot');
+}
+function quizPick(btn,k){
+if(!quiz)return;
+const wrap=btn.parentElement;
+if(wrap.dataset.done)return;
+wrap.dataset.done='1';
+const it=quiz.items[quiz.i];
+const good=(k===it.a);
+if(good)quiz.score++;
+Array.prototype.forEach.call(wrap.children,(b,j)=>{if(j===it.a)b.classList.add('good');else if(j===k)b.classList.add('bad');});
+const last=quiz.i>=quiz.items.length-1;
+const fb=document.createElement('div');
+fb.style.whiteSpace='normal';fb.style.marginTop='10px';
+fb.innerHTML=(good?'✅ Bravo !':'❌ Pas tout à fait. Bonne réponse : '+'ABCD'[it.a]+')')+(it.e?'<br>'+esc(it.e):'')+'<div class="acts"><button class="actbtn" onclick="quizNext(this)">'+(last?'Voir mon score':'Question suivante')+'</button></div>';
+wrap.parentElement.appendChild(fb);
+chat.scrollTop=chat.scrollHeight;
+}
+function quizNext(btn){
+if(!quiz||btn.dataset.used)return;
+btn.dataset.used='1';
+quiz.i++;
+if(quiz.i<quiz.items.length){quizAsk();return;}
+const n=quiz.items.length,sc=quiz.score;
+lab.quizzes++;lab.ok+=sc;lab.tot+=n;saveLab();
+const label=quiz.label;
+quiz=null;
+const msg=sc===n?"Parfait !":(sc>=Math.ceil(n*0.6)?"Bien joué !":"Continue, tu progresses !");
+const c=quizCtx||{kind:'m',i:0};
+addMsg(`<b>Série terminée</b> (${esc(label)})<br>Ton score : <b>${sc} sur ${n}</b>. ${msg}<br>Total : ${lab.ok} bonnes réponses sur ${lab.tot}.<div class="acts"><button class="actbtn sel" onclick="labQuiz('${c.kind}',${c.i})">Série suivante</button><button class="actbtn" onclick="labQuizMenu()">Changer de sujet</button><button class="actbtn" onclick="showLab()">Menu</button></div>`,'bot');
+}
+
+function transMenu(){
+addMsg(`<b>Traduction</b><br>Choisis le sens :<div class="acts">`+DIRS.map((d,i)=>`<button class="actbtn" onclick="transSet(${i})">${d.l}</button>`).join('')+`</div>`,'bot');
+}
+function transSet(i){
+transMode=DIRS[i];bizWait=null;
+addMsg(`Sens choisi : <b>${DIRS[i].l}</b><br>Écris maintenant la phrase à traduire. Écris « stop » pour quitter la traduction.`,'bot');
+input.focus();
+}
+function transStop(){transMode=null;addMsg('Mode traduction terminé.','bot');}
+async function doTranslate(txt){
+const d=transMode;
+typing.style.display='block';typing.textContent='Traduction en cours...';
+try{
+const sys="Tu es un traducteur professionnel très précis. Traduis de "+d.f+" vers "+d.t+", en respectant le sens, le ton et la grammaire. Réponds exactement sous cette forme, sans émojis:\nTraduction: ...\n"+(d.t!=='français'?"Prononciation: ... (aide de lecture pour un francophone)\n":"")+"Note: ... (une courte note utile sur un point de grammaire ou de vocabulaire, ou omets cette ligne)\nVérifie l'orthographe et la grammaire. Si tu n'es pas sûr (surtout pour le lingala), ajoute [à vérifier]. Traduis seulement le texte, ne réponds pas à son contenu.";
+const out=await labAsk(sys,"Texte: "+txt.slice(0,600),{t:0.1,effort:'medium',max:1500});
+let btn='';
+if(d.t==='anglais'){
+const m=out.match(/Traduction\s*:\s*(.+)/i);
+const id='s'+(++spN);
+labSpeech[id]=(m?m[1]:out).trim();
+btn=`<button class="actbtn" onclick="speakEn('${id}')">Écouter en anglais</button>`;
+}
+addMsg(`${md(out)}<div class="acts">${btn}<button class="actbtn" onclick="transMenu()">Changer de sens</button><button class="actbtn" onclick="transStop()">Quitter</button></div>`,'bot',true);
+}catch(e){labError(e);}
+typing.style.display='none';
+}
+function speakEn(id){
+unlockSpeech();
+const t=labSpeech[id];if(!t)return;
+if(!hasTTS){addMsg("Ce téléphone n'a pas de voix intégrée.",'bot');return;}
+stopSpeak();
+setTimeout(()=>{
+try{
+const u=new SpeechSynthesisUtterance(t.slice(0,700));
+u.lang='en-US';
+const vs=speechSynthesis.getVoices();
+const v=vs.find(x=>/^en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+if(v)u.voice=v;
+u.rate=0.9;
+speechSynthesis.speak(u);
+}catch(e){}
+},200);
+}
+/* ---------- FIN LANGUES ---------- */
+
+/* ---------- BUSINESS ---------- */
+const BUDGETS=["moins de 50 000 FCFA","entre 50 000 et 200 000 FCFA","plus de 200 000 FCFA"];
+const BIZSYS="Tu es un conseiller business pour de jeunes entrepreneurs de Brazzaville et Pointe-Noire (Congo). Écris en français simple et clair, avec des paragraphes courts; tu peux utiliser des listes à puces et du gras avec ** pour les mots importants; pas d'émojis. Reste réaliste: petit capital, WhatsApp, Mobile Money (MTN MoMo, Airtel Money), marchés et quartiers. Donne des montants approximatifs en francs CFA et précise qu'ils sont à vérifier sur le marché. N'invente jamais de lois, de taxes, de frais d'opérateurs ni de chiffres officiels: si tu n'es pas sûr, dis-le et conseille de vérifier auprès des services officiels ou de l'opérateur. Ne promets jamais de gains. Reste concis.";
+const BIZNOTE='<small style="color:#9b9b96">⚠️ Montants approximatifs, à vérifier sur le marché. Ce ne sont pas des conseils financiers ou juridiques.</small>';
+function showBiz(){
+addMsg('<b>Assistant Business Brazzaville</b><br>Je t\'aide à lancer et à gérer une petite activité avec peu de moyens.<div class="acts"><button class="actbtn" onclick="bizIdeaMenu()">Idée d\'activité</button><button class="actbtn" onclick="bizAskSale()">Message de vente</button><button class="actbtn" onclick="showCalc()">Calculer mon bénéfice</button><button class="actbtn" onclick="bizAskPlan()">Mini plan</button><button class="actbtn" onclick="bizMomo()">Mobile Money</button></div><br>'+BIZNOTE,'bot');
+}
+async function bizRun(prompt,title){
+if(labBusy)return;labBusy=true;
+typing.style.display='block';typing.textContent='Préparation en cours...';
+try{
+const out=await labAsk(BIZSYS,prompt,{t:0.4,effort:'low',max:2000});
+addMsg('<b>'+esc(title)+'</b><br><br>'+md(out)+'<br>'+BIZNOTE+'<div class="acts"><button class="actbtn" onclick="showBiz()">Menu business</button></div>','bot',true);
+}catch(e){labError(e);}
+typing.style.display='none';labBusy=false;
+}
+function bizIdeaMenu(){
+addMsg('Quel est ton budget de départ ?<div class="acts">'+BUDGETS.map((b,i)=>'<button class="actbtn" onclick="bizIdea('+i+')">'+esc(b)+'</button>').join('')+'</div>','bot');
+}
+function bizIdea(i){
+bizRun("Propose 5 idées d'activité réalistes à Brazzaville avec un budget de départ "+BUDGETS[i]+". Pour chaque idée: le nom, ce qu'il faut acheter (montant approximatif), à qui vendre, le premier pas à faire cette semaine, et le principal risque.","Idées d'activité ("+BUDGETS[i]+")");
+}
+function bizAskSale(){
+transMode=null;bizWait='sale';
+addMsg('Décris ton produit en une ou deux phrases : son nom, son prix, ton quartier et si tu livres. Écris « stop » pour annuler.','bot');
+input.focus();
+}
+function bizAskPlan(){
+transMode=null;bizWait='plan';
+addMsg('Décris ton idée d\'activité en une ou deux phrases : ce que tu veux vendre ou faire, et pour qui. Écris « stop » pour annuler.','bot');
+input.focus();
+}
+function bizMomo(){
+bizRun("Donne des conseils pratiques pour recevoir les paiements de clients par Mobile Money (MTN MoMo, Airtel Money) pour un petit commerce à Brazzaville: vérifier la réception du paiement avant de livrer, éviter les faux messages de confirmation et les arnaques, demander un acompte, garder une trace des paiements, séparer l'argent personnel et l'argent du commerce. N'indique AUCUN frais, plafond ou tarif chiffré: dis de les vérifier auprès de l'opérateur.","Recevoir des paiements Mobile Money");
+}
+let calcN=0;
+function showCalc(){
+const n=++calcN;
+const f=(id,l)=>'<label>'+l+'</label><input id="'+id+n+'" class="calcin" type="text" inputmode="decimal" autocomplete="off">';
+addMsg('<b>Calculateur de bénéfice</b><br>Remplis les cases (en FCFA), puis appuie sur Calculer.<div class="qwrap">'+f('cb1',"Prix d'achat d'un article")+f('cb2',"Frais par article (transport, emballage...)")+f('cb3',"Prix de vente d'un article")+f('cb4',"Nombre d'articles vendus dans le mois")+f('cb5',"Charges fixes du mois : loyer, internet... (facultatif)")+'<div class="acts"><button class="actbtn" onclick="calcRun('+n+')">Calculer</button></div><div id="cres'+n+'"></div></div>','bot');
+}
+function numVal(id){
+const el=document.getElementById(id);if(!el)return 0;
+const v=parseFloat(String(el.value).replace(/\s/g,'').replace(',','.'));
+return isFinite(v)?v:0;
+}
+function calcRun(n){
+const a=numVal('cb1'+n),fr=numVal('cb2'+n),v=numVal('cb3'+n),q=numVal('cb4'+n),fx=numVal('cb5'+n);
+const out=document.getElementById('cres'+n);if(!out)return;
+if(a<=0||v<=0){out.innerHTML='<br>⚠️ Remplis au moins le prix d\'achat et le prix de vente.';return;}
+const cost=a+fr,profit=v-cost,marge=profit/v*100;
+const F=x=>Math.round(x).toLocaleString('fr-FR')+' FCFA';
+const S=x=>x>=0?F(x):'-'+F(-x);
+let h='<br><b>Résultat</b><br>';
+h+='- Coût total d\'un article : '+F(cost)+'<br>';
+h+='- Bénéfice par article : '+S(profit)+'<br>';
+h+='- Marge sur le prix de vente : '+marge.toFixed(1).replace('.',',')+' %<br>';
+if(profit<=0)h+='⚠️ Tu vends à perte ou sans gain. Augmente ton prix de vente ou baisse tes coûts.<br>';
+if(q>0){h+='- Bénéfice du mois ('+q+' articles'+(fx>0?', après charges fixes':'')+') : '+S(profit*q-fx)+'<br>';}
+if(fx>0&&profit>0){h+='- Pour couvrir tes charges fixes, vends au moins '+Math.ceil(fx/profit)+' articles par mois.<br>';}
+h+='- Pour gagner 30 % de marge, vends à environ '+F(cost/0.7)+'.<br>';
+h+='<small style="color:#9b9b96">Calcul indicatif. Pense aux invendus, aux pertes, aux commissions Mobile Money et aux éventuelles taxes.</small>';
+out.innerHTML=h;
+chat.scrollTop=chat.scrollHeight;
+}
+/* ---------- FIN BUSINESS ---------- */
+
+/* ---------- RÉSUMER UN TEXTE ---------- */
+let sumN=0;
+const SUMSYS="Tu résumes des textes pour des étudiants francophones. Reste fidèle au texte: n'ajoute aucune information absente du texte, n'invente rien, ne fais pas de commentaire personnel. Réponds dans la langue du texte sauf demande contraire. Écris des paragraphes clairs; tu peux utiliser des listes à puces et du gras avec ** pour les mots importants; pas d'émojis. Si le texte est incompréhensible ou n'est pas un vrai texte, dis-le simplement.";
+const SUMLABELS=["Résumé court","Points clés","Explication simple","Questions de révision"];
+const SUMTASKS=[
+"Fais un résumé court de ce texte en 5 lignes maximum.",
+"Donne les points clés de ce texte: 6 à 8 puces, chacune d'une ligne.",
+"Explique ce texte très simplement, comme à un élève de collège, en 8 lignes maximum, avec des mots faciles.",
+"Crée 5 questions de révision sur ce texte, chacune suivie de sa réponse courte tirée du texte (format: Question: ... puis Réponse: ...)."
+];
+function showSum(){
+const n=++sumN;
+addMsg('<b>Résumer un texte</b><br>Colle ton texte (cours, article, message) dans la zone ci-dessous, puis choisis ce que tu veux :<div class="qwrap"><textarea id="sumtxt'+n+'" class="sumarea" placeholder="Colle ton texte ici..."></textarea><div class="acts"><button class="actbtn" onclick="sumRun('+n+',0)">Résumé court</button><button class="actbtn" onclick="sumRun('+n+',1)">Points clés</button><button class="actbtn" onclick="sumRun('+n+',2)">Explique simplement</button><button class="actbtn" onclick="sumRun('+n+',3)">Questions de révision</button></div></div><br><small style="color:#9b9b96">Le texte est envoyé à un service d\'IA pour être résumé (10 000 caractères maximum). Ne colle pas d\'informations très privées.</small>','bot');
+}
+async function sumRun(n,k){
+if(labBusy)return;
+const el=document.getElementById('sumtxt'+n);
+let t=el?el.value.trim():'';
+if(t.length<40){addMsg("Le texte est trop court. Colle un texte d'au moins quelques lignes dans la zone, puis choisis une option.",'bot');return;}
+let cut=false;
+if(t.length>10000){t=t.slice(0,10000);cut=true;}
+labBusy=true;
+typing.style.display='block';typing.textContent='Lecture du texte...';
+try{
+const out=await labAsk(SUMSYS,SUMTASKS[k]+"\n\nTEXTE:\n"+t,{t:0.2,effort:'low',max:2000});
+addMsg('<b>'+SUMLABELS[k]+'</b><br><br>'+md(out)+(cut?'<br><small style="color:#9b9b96">Le texte était long: je n\'ai lu que les 10 000 premiers caractères.</small>':'')+'<div class="acts"><button class="actbtn" onclick="showSum()">Autre texte</button></div>','bot',true);
+}catch(e){labError(e);}
+typing.style.display='none';labBusy=false;
+}
+/* ---------- FIN RÉSUMER ---------- */
+
+/* ---------- HISTORIQUE DES CONVERSATIONS ---------- */
+function loadChats(){try{const a=JSON.parse(localStorage.getItem(CH_KEY)||'[]');chats=Array.isArray(a)?a:[];}catch(e){chats=[];}}
+function persistChats(){
+for(let n=0;n<8;n++){
+try{localStorage.setItem(CH_KEY,JSON.stringify(chats));return;}
+catch(e){if(chats.length>1)chats.pop();else break;}
+}
+}
+function chatTitle(msgs){
+const u=msgs.find(m=>m.role==='user'&&!/^User demande direction/.test(m.content));
+let t=u?String(u.content).replace(/\s*\[Pos:[^\]]*\]\s*$/,'').trim():'Conversation';
+if(!t)t='Conversation';
+return t.length>44?t.slice(0,44)+'…':t;
+}
+function saveChat(){
+if(!history.length)return;
+if(!currentChatId)currentChatId='c'+Date.now();
+const msgs=history.slice(-60).map(m=>({role:m.role,content:String(m.content).slice(0,4000)}));
+let c=chats.find(x=>x.id===currentChatId);
+if(!c){c={id:currentChatId,title:chatTitle(msgs),ts:Date.now(),msgs:msgs};chats.unshift(c);}
+else{
+c.msgs=msgs;c.ts=Date.now();
+const i=chats.indexOf(c);if(i>0){chats.splice(i,1);chats.unshift(c);}
+}
+if(chats.length>30)chats.length=30;
+persistChats();
+}
+function fmtDate(ts){
+const d=new Date(ts),now=new Date();
+if(d.toDateString()===now.toDateString())return "Aujourd'hui, "+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+}
+function histHtml(){
+if(!chats.length)return '<b>Historique des conversations</b><br><br>Aucune conversation enregistrée pour l\'instant. Tes prochaines conversations apparaîtront ici.';
+const rows=chats.map(c=>'<div class="hrow"><button class="hopen" onclick="openChat(\''+c.id+'\')"><span class="ht">'+esc(c.title)+'</span><span class="hd">'+fmtDate(c.ts)+'</span></button><button class="hdel" aria-label="Supprimer" onclick="delChat(\''+c.id+'\',this)">'+IC.trash+'</button></div>').join('');
+return '<b>Historique des conversations</b><br><small style="color:#9b9b96">Gardé sur ton téléphone uniquement. Appuie sur une conversation pour la rouvrir.</small><div class="hlist">'+rows+'</div><div class="acts"><button class="actbtn" onclick="clearChats(this)">Tout supprimer</button></div>';
+}
+function showHistory(){saveChat();addMsg(histHtml(),'bot');}
+function delChat(id,btn){
+chats=chats.filter(c=>c.id!==id);
+if(id===currentChatId)currentChatId=null;
+persistChats();
+const m=btn.closest('.msg');if(m)m.innerHTML=histHtml();
+}
+function clearChats(btn){
+if(!confirm("Supprimer toutes les conversations de l'historique ?"))return;
+chats=[];currentChatId=null;persistChats();
+const m=btn.closest('.msg');if(m)m.innerHTML=histHtml();
+toast('Historique supprimé');
+}
+function renderHistory(){
+const wl=document.getElementById('welcome');if(wl)wl.remove();
+history.forEach((m,i)=>{
+if(m.role==='user'){
+if(/^User demande direction/.test(m.content))return;
+addMsg(esc(String(m.content).replace(/\s*\[Pos:[^\]]*\]\s*$/,'')),'user');
+}else{
+if(/^\[J'ai (généré|modifié)/.test(m.content))return;
+const last=(i===history.length-1);
+const prev=(i>0&&history[i-1].role==='user')?history[i-1].content:null;
+addMsg(md(m.content),'bot',true,(last&&prev)?prev:null);
+}
+});
+chat.scrollTop=chat.scrollHeight;
+}
+function openChat(id){
+if(busy)return;
+const c=chats.find(x=>x.id===id);if(!c)return;
+stopSpeak();if(recording)stopRecording(false);
+saveChat();
+if(history.length>baseLen)pending=pending.concat(history.slice(baseLen)).slice(-60);
+pendingImage=null;transMode=null;quiz=null;bizWait=null;
+history=c.msgs.map(m=>({role:m.role,content:m.content}));
+baseLen=history.length;currentChatId=c.id;
+saveMem();
+chat.innerHTML='';
+renderHistory();
+toast('Conversation rouverte');
+}
+/* ---------- FIN HISTORIQUE ---------- */
+
+function saveMem(){
+try{localStorage.setItem(MEM_KEY,JSON.stringify({notes:notes,summary:summary,pending:pending.slice(-60),cur:history.slice(-40),ts:Date.now()}));}catch(e){}
+clearTimeout(chT);chT=setTimeout(saveChat,500);
+}
+
+function loadMem(){
+try{
+let raw=localStorage.getItem(MEM_KEY);
+let s={};
+if(raw){s=JSON.parse(raw)||{};}
+else{
+const old=localStorage.getItem("brazza_ai_mem_v1");
+if(old){const o=JSON.parse(old)||{};s={notes:o.notes,summary:o.summary,pending:[],cur:o.history};}
+}
+notes=Array.isArray(s.notes)?s.notes:[];
+summary=typeof s.summary==="string"?s.summary:"";
+const p=Array.isArray(s.pending)?s.pending:[];
+const c=Array.isArray(s.cur)?s.cur:[];
+pending=p.concat(c).slice(-60);
+history=[];
+saveMem();
+}catch(e){}
+}
+
+function transcript(msgs,limit){return msgs.map(m=>(m.role==="user"?"Utilisateur: ":"Brazza AI: ")+String(m.content).slice(0,limit)).join("\n");}
+
+function buildSystem(u){
+const low=norm(u||'');
+let s=CORE;
+if(/cr[ée]ateur|cr[ée]+\s*par|ruben|nganga|qui t'a|d[ée]veloppeur|qui es-tu|inventeur|auteur de/.test(low))s+="\n\n"+CREATOR_BLOCK;
+if(/que (sais|peux)-tu|fonctionnalit|que fais-tu|comment (utiliser|[çc]a marche)|bouton|menu|historique|vocal|quiz|application|appli/.test(low))s+="\n\n"+FEATURES;
+if(/congo|brazza|pointe-noire|kinshasa|lingala|kituba|makoko|ngouabi|youlou|sassou|lissouba|massamba|ind[ée]pendance|bifouiti|makélékélé|poto-poto|bacongo|moungali|ouenz[ée]|talanga|cfa|fcfa|xaf|maya-maya/.test(low))s+="\n\n"+CONGO;
+if(notes.length||summary||pending.length){
+s+="\n\nMÉMOIRE (à utiliser seulement si la question de l'utilisateur y fait référence; n'évoque pas cette mémoire si on ne t'en parle pas):\n";
+if(notes.length){
+let nt=notes.map(n=>"- "+n).join("\n");
+if(nt.length>1500)nt=nt.slice(-1500);
+s+="Choses que l'utilisateur t'a demandé de retenir:\n"+nt+"\n";
+}
+if(summary)s+="Résumé des conversations précédentes:\n"+summary.slice(0,1000)+"\n";
+if(pending.length)s+="Fin de la conversation précédente:\n"+transcript(pending.slice(-4),200)+"\n";
+s+="Si l'information demandée n'y est pas, dis-le honnêtement.";
+}
+if(voiceOn)s+="\n\nMODE VOCAL ACTIF: tes réponses sont lues à voix haute. Réponds en 2 à 4 phrases courtes et naturelles, comme à l'oral, sans listes, sans symboles, sans gras, sans émojis et sans abréviations.";
+return s;
+}
+
+const chat=document.getElementById('chat'),input=document.getElementById('input'),sendBtn=document.getElementById('send'),typing=document.getElementById('typing'),fileInput=document.getElementById('file'),micBtn=document.getElementById('mic');
+
+/* ---------- MENU ---------- */
+function openMenu(){document.getElementById('menu').classList.add('open');document.getElementById('scrim').classList.add('open');}
+function closeMenu(){document.getElementById('menu').classList.remove('open');document.getElementById('scrim').classList.remove('open');}
+function menuDo(fn){closeMenu();fn();}
+
+function useChip(i){
+unlockSpeech();
+const c=CHIPS[i];if(!c)return;
+if(c.a==='about'){showAbout();return;}
+if(c.a==='lab'){showLab();return;}
+if(c.a==='trans'){transMenu();return;}
+if(c.a==='biz'){showBiz();return;}
+if(c.a==='sum'){showSum();return;}
+if(c.s){
+if(busy)return;
+input.value=c.t;updateSendBtn();sendBtn.click();
+}else{
+input.value=c.t;updateSendBtn();input.focus();
+try{input.setSelectionRange(c.t.length,c.t.length);}catch(e){}
+}
+}
+function showWelcome(){
+const h=new Date().getHours();
+const g=(h>=18||h<5)?'Bonsoir':'Bonjour';
+const mem=(notes.length||summary||pending.length);
+const d=document.createElement('div');d.id='welcome';
+d.innerHTML='<div class="wt">'+g+'.</div><div class="ws">'+(mem?"Content de vous revoir. Je me souviens de ce que vous m'avez dit.":"Comment puis-je vous aider aujourd'hui ?")+'</div><div class="wchips"></div><div class="wc">Créé par NGANGA Ruben Oldeche · Brazzaville, 2026</div>';
+const box=d.querySelector('.wchips');
+CHIPS.forEach((c,i)=>{const b=document.createElement('button');b.className='wchip';b.textContent=c.l;b.onclick=()=>useChip(i);box.appendChild(b);});
+chat.appendChild(d);
+}
+
+function htmlToText(h){
+return String(h)
+.replace(/<small[\s\S]*?<\/small>/gi,'')
+.replace(/<div class="li"[^>]*><span>([^<]*)<\/span><span>/gi,'$1 ')
+.replace(/<\/(p|div|tr|pre)>/gi,'\n')
+.replace(/<br\s*\/?>/gi,'\n')
+.replace(/<\/t[dh]>/gi,' | ')
+.replace(/<[^>]*>/g,'')
+.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')
+.replace(/\n{3,}/g,'\n\n').trim();
+}
+
+/* ---------- MESSAGES ET BARRE D'OUTILS ---------- */
+function tbBtn(title,icon,fn,cls){
+return '<button class="tb'+(cls?' '+cls:'')+'" title="'+title+'" aria-label="'+title+'" onclick="'+fn+'">'+icon+'</button>';
+}
+function attachTools(d,mode,q){
+const id='a'+(++actN);
+const html=d.innerHTML;
+acts[id]={html:html,text:htmlToText(html),q:q||null,el:d};
+if(q)document.querySelectorAll('.tb.retry').forEach(b=>b.remove());
+const b=[];
+if(mode!=='retry'){
+b.push(tbBtn('Copier',IC.copy,"tCopy('"+id+"',this)"));
+b.push(tbBtn('Partager',IC.share,"tShare('"+id+"',this)"));
+b.push(tbBtn('Écouter',IC.play,"tPlay('"+id+"')"));
+b.push(tbBtn('Utile',IC.thumbup,"tFb('up',this)",'fb'));
+b.push(tbBtn('Pas utile',IC.thumbdown,"tFb('down',this)",'fb'));
+}
+if(q)b.push(tbBtn('Régénérer',IC.retry,"tRetry('"+id+"')",'retry'));
+if(!b.length)return;
+const bar=document.createElement('div');bar.className='tools';bar.innerHTML=b.join('');
+d.appendChild(bar);
+}
+function addMsg(t,w,actions,q){
+const wl=document.getElementById('welcome');if(wl)wl.remove();
+const d=document.createElement('div');d.className='msg '+w;d.innerHTML=t;
+if(w==='bot'&&actions)attachTools(d,actions,q);
+chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+return d;
+}
+async function copyText(text){
+let ok=false;
+try{await navigator.clipboard.writeText(text);ok=true;}catch(e){}
+if(!ok){
+try{
+const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);
+ok=document.execCommand('copy');document.body.removeChild(ta);
+}catch(e){}
+}
+return ok;
+}
+async function tCopy(id,btn){
+const a=acts[id];if(!a)return;
+const ok=await copyText(a.text);
+const old=btn.innerHTML;btn.innerHTML=ok?IC.check:IC.x;
+setTimeout(()=>{btn.innerHTML=old;},1400);
+}
+async function tShare(id){
+const a=acts[id];if(!a)return;
+const text=a.text.slice(0,3000)+"\n\n— Brazza AI "+APP_URL;
+if(navigator.share){
+try{await navigator.share({text:text});return;}
+catch(e){if(e&&e.name==='AbortError')return;}
+}
+window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
+function tPlay(id){
+const a=acts[id];if(!a)return;
+unlockSpeech();
+if(speaking){stopSpeak();return;}
+speakText(a.html,true);
+}
+function tFb(kind,btn){
+const bar=btn.parentElement;
+const was=btn.classList.contains('on');
+bar.querySelectorAll('.fb').forEach(x=>x.classList.remove('on'));
+if(!was){
+btn.classList.add('on');
+try{const f=JSON.parse(localStorage.getItem('brazza_fb')||'{}');f[kind]=(f[kind]||0)+1;localStorage.setItem('brazza_fb',JSON.stringify(f));}catch(e){}
+}
+}
+async function tRetry(id){
+const a=acts[id];if(!a||!a.q||busy)return;
+busy=true;
+try{
+const h=history;
+if(h.length>=2&&h[h.length-1].role==='assistant'&&h[h.length-2].role==='user'&&String(h[h.length-2].content).indexOf(a.q)===0){h.pop();h.pop();saveMem();}
+stopSpeak();
+typing.style.display='block';typing.textContent='Nouvelle réponse en cours...';
+const ans=await callBrain(a.q);
+typing.style.display='none';
+a.el.innerHTML=ans;
+attachTools(a.el,isErr(ans)?'retry':true,a.q);
+speakText(ans);
+}finally{busy=false;}
+}
+/* ---------- FIN MESSAGES ---------- */
+
+function showAbout(){
+const wa='https://wa.me/?text='+encodeURIComponent(INVITE_TEXT+"\n"+APP_URL);
+addMsg(
+`<b>À propos de Brazza AI</b><br><br>`+
+`Brazza AI est une IA congolaise créée à Brazzaville en 2026 par <b>NGANGA Ruben Oldeche</b>, étudiant de 19 ans passionné par les langues.<br><br>`+
+`<b>Ce que je sais faire</b><br>`+
+`- Répondre à tes questions et t'aider pour tes études<br>`+
+`- Apprendre l'anglais, le français et le lingala (4 niveaux, grammaire, vocabulaire, quiz illimités, traduction)<br>`+
+`- Assistant business : idées d'activité, messages de vente, calcul de bénéfice, Mobile Money<br>`+
+`- Résumer un texte (résumé, points clés, questions de révision)<br>`+
+`- Créer et modifier des images<br>`+
+`- Parler et écouter (Mode vocal)<br>`+
+`- Retrouver tes anciennes conversations (Historique)<br>`+
+`- Me souvenir de ce que tu me dis<br>`+
+`- Te guider à Brazzaville et Pointe-Noire<br><br>`+
+`<b>Installer l'application</b><br>`+
+`iPhone : ouvre le lien dans Safari, puis Partager, puis Sur l'écran d'accueil.<br>`+
+`Android : ouvre le lien dans Chrome, puis menu ⋮, puis Installer l'application.<br><br>`+
+`<b>Ta vie privée</b><br>`+
+`Tes discussions, ton historique et ma mémoire restent sur ton téléphone. Mais chaque message et chaque texte collé sont envoyés à des services d'IA pour que je puisse répondre. N'écris jamais de mot de passe, de code secret ni d'information très privée.<br><br>`+
+`<b>Mes limites</b><br>`+
+`Je peux me tromper, surtout sur les dates, les chiffres, les montants et le lingala. Vérifie les informations importantes.`+
+`<div class="acts"><a class="actbtn" href="${wa}" target="_blank" rel="noopener">Inviter par WhatsApp</a><button class="actbtn" onclick="shareApp(this)">Partager</button><button class="actbtn" onclick="copyLink(this)">Copier le lien</button></div>`,
+'bot');
+}
+async function shareApp(btn){
+if(navigator.share){
+try{await navigator.share({title:'Brazza AI',text:INVITE_TEXT,url:APP_URL});return;}
+catch(e){if(e&&e.name==='AbortError')return;}
+}
+const ok=await copyText(INVITE_TEXT+"\n"+APP_URL);
+const old=btn.textContent;btn.textContent=ok?'Message copié':'Échec';
+setTimeout(()=>{btn.textContent=old;},1800);
+}
+async function copyLink(btn){
+const ok=await copyText(APP_URL);
+const old=btn.textContent;btn.textContent=ok?'Lien copié':'Échec';
+setTimeout(()=>{btn.textContent=old;},1500);
+}
+
+function newChat(){
+if(busy)return;
+stopSpeak();if(recording)stopRecording(false);
+saveChat();
+pendingImage=null;transMode=null;quiz=null;bizWait=null;
+if(history.length>baseLen)pending=pending.concat(history.slice(baseLen)).slice(-60);
+history=[];baseLen=0;currentChatId=null;
+saveMem();
+chat.innerHTML='';
+showWelcome();
+foldPending();
+}
+function wipeMemory(){
+if(confirm("Effacer toute ma mémoire ?")){
+notes=[];summary="";history=[];pending=[];baseLen=0;currentChatId=null;pendingImage=null;transMode=null;quiz=null;bizWait=null;saveMem();
+chat.innerHTML='';showWelcome();toast('Mémoire effacée');
+}
+}
+
+async function summarize(msgs){
+try{
+const j=await postJSON('',{messages:[{role:"system",content:"Tu tiens la mémoire d'une IA. Fusionne l'ancien résumé et les nouveaux échanges en un seul résumé en français, 1500 caractères maximum. Garde TOUS les faits personnels dits par l'utilisateur (prénom, goûts, plat préféré, famille, projets), les connaissances qu'il t'a enseignées, et où en est la formation en cours. Ignore les messages sans sens ou les erreurs de transcription. Texte simple, sans markdown, sans introduction."},{role:"user",content:"ANCIEN RÉSUMÉ:\n"+(summary||"(vide)")+"\n\nNOUVEAUX ÉCHANGES:\n"+transcript(msgs,600)}],fast:true,temperature:0.2,max_tokens:700,effort:'low'},40000);
+if(j.reply)return j.reply.slice(0,1800);
+}catch(e){}
+return null;
+}
+
+async function foldPending(){
+if(!pending.length)return;
+const batch=pending.slice();
+const s=await summarize(batch);
+if(s){summary=s;pending=pending.slice(batch.length);saveMem();}
+}
+
+async function maybeSummarize(){
+if(history.length<=36)return;
+const old=history.slice(0,18);
+const s=await summarize(old);
+if(s){summary=s;history=history.slice(18);baseLen=Math.max(0,baseLen-18);saveMem();return;}
+if(history.length>80){history=history.slice(-60);baseLen=0;saveMem();}
+}
+
+/* ---------- INITIALISATION ---------- */
+document.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=IC[el.dataset.ic]||'';});
+loadChats();
+loadMem();
+setVmodeUI();
+setMicUI();
+showWelcome();
+if(notes.length||summary||pending.length)foldPending();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(chT);saveChat();}});
+window.addEventListener('pagehide',()=>{clearTimeout(chT);saveChat();});
+(function(){
+if(!window.visualViewport)return;
+const f=()=>{
+const h=Math.round(window.visualViewport.height);
+if(document.body.style.height!==h+'px')document.body.style.height=h+'px';
+window.scrollTo(0,0);
+};
+window.visualViewport.addEventListener('resize',()=>{f();chat.scrollTop=chat.scrollHeight;});
+window.visualViewport.addEventListener('scroll',()=>window.scrollTo(0,0));
+f();
+})();
+
+function getLoc(){if(!navigator.geolocation)return;typing.style.display='block';typing.textContent='Localisation en cours...';navigator.geolocation.getCurrentPosition(p=>{userLat=p.coords.latitude;userLng=p.coords.longitude;typing.style.display='none';addMsg(`Position activée : ${userLat.toFixed(4)}, ${userLng.toFixed(4)}. Je peux maintenant te guider.`,'bot');},()=>{typing.style.display='none';addMsg('Active la localisation dans les réglages du navigateur.','bot');});}
+
+function findPlace(q){q=q.toLowerCase();for(let p of PLACES)if(q.includes(p.n.toLowerCase())||p.n.toLowerCase().includes(q))return p;for(let p of PLACES)for(let w of q.split(' '))if(w.length>3&&p.n.toLowerCase().includes(w))return p;return null;}
+function showMap(lat,lng,name){const wl=document.getElementById('welcome');if(wl)wl.remove();const id='map_'+Date.now();const d=document.createElement('div');d.className='msg bot';d.innerHTML=`<b>${name}</b><div id="${id}" style="width:100%;height:190px;border-radius:12px;margin-top:8px"></div><div class="acts"><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" class="actbtn">Ouvrir dans Google Maps</a></div>`;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;setTimeout(()=>{let m=L.map(id).setView([lat,lng],15);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);L.marker([lat,lng]).addTo(m).bindPopup(name).openPopup();if(userLat){L.marker([userLat,userLng]).addTo(m);L.polyline([[userLat,userLng],[lat,lng]],{color:'#2fd48c',dashArray:'8,8'}).addTo(m);}},400);}
+
+function toSmall(src,max){
+return new Promise((resolve,reject)=>{
+const im=new Image();
+im.onload=()=>{
+let w=im.naturalWidth,h=im.naturalHeight;
+const s=Math.min(1,max/Math.max(w,h));
+w=Math.max(64,Math.round(w*s));h=Math.max(64,Math.round(h*s));
+const c=document.createElement('canvas');c.width=w;c.height=h;
+const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(im,0,0,w,h);
+const sc=768/Math.max(w,h);
+const W=Math.min(1536,Math.max(256,Math.round(w*sc/16)*16));
+const H=Math.min(1536,Math.max(256,Math.round(h*sc/16)*16));
+resolve({data:c.toDataURL('image/jpeg',0.85),w:W,h:H});
+};
+im.onerror=()=>reject(new Error("image illisible"));
+im.src=src;
+});
+}
+
+fileInput.addEventListener('change',async()=>{
+const f=fileInput.files&&fileInput.files[0];
+if(!f)return;
+try{
+const url=URL.createObjectURL(f);
+const small=await toSmall(url,480);
+URL.revokeObjectURL(url);
+pendingImage=small;
+addMsg(`Image reçue.<br><img src="${small.data}"><br>Écris maintenant ce que tu veux changer (ex : « ajoute un chapeau », « mets un fond bleu »). Écris « annule » pour laisser tomber.`,'bot');
+input.focus();
+}catch(e){addMsg("Je n'arrive pas à lire cette image. Essaie une autre photo.",'bot');}
+fileInput.value='';
+});
+
+async function useForEdit(id){
+try{
+pendingImage=await toSmall(images[id],480);
+addMsg(`D'accord. Écris ce que tu veux changer dans cette image. Écris « annule » pour laisser tomber.`,'bot');
+input.focus();
+}catch(e){addMsg("Je n'arrive pas à reprendre cette image.",'bot');}
+}
+
+async function doImage(txt,image){
+typing.style.display='block';typing.textContent=image?'Modification de l\'image...':'Création de l\'image...';
+let res;
+try{
+const body={prompt:txt};
+if(image){body.image=image.data;body.width=image.w;body.height=image.h;}
+res=await postJSON('/image',body,70000);
+}catch(e){res={error:String(e.message||e)};}
+typing.style.display='none';
+if(res.refused){addMsg(`Désolé, je ne peux pas faire cette image. Essaie une autre idée.`,'bot');return;}
+if(!res.image){addMsg(`Je n'arrive pas à créer l'image pour l'instant (limite du jour atteinte ou service occupé). Réessaie plus tard.<br><small style='color:#888'>${esc(res.error||'erreur').slice(0,200)}</small>`,'bot');return;}
+const id='img'+(++imgN);images[id]=res.image;
+addMsg(`<b>Image</b> : ${esc(txt)}<img src="${res.image}"><small style="color:#9b9b96">Appui long sur l'image pour l'enregistrer.</small><br><button class="editbtn" onclick="useForEdit('${id}')">Modifier cette image</button>`,'bot');
+history.push({role:"user",content:txt});
+history.push({role:"assistant",content:image?"[J'ai modifié une image selon cette demande.]":"[J'ai généré une image selon cette demande.]"});
+saveMem();
+}
+
+async function callBrain(txt){
+let low=norm(txt);
+if(low.includes("qui t a créé")||low.includes("qui t'a créé")||low.includes("qui ta créé")||low.includes("qui t'a cree")||low.includes("ton créateur")||low.includes("ton createur")||low.includes("who created you")||low.includes("who made you")||low.includes("qui est ton créateur")){
+return `<div class="md"><p>C'est <b>NGANGA Ruben Oldeche</b> qui m'a créé en 2026, à Brazzaville. 🇨🇬</p><p>Il est né à Brazzaville et a grandi dans le 1er arrondissement, Makélékélé, dans le quartier Bifouiti. Il a 19 ans, il est étudiant, et sa passion ce sont les langues. Il parle français et anglais.</p><p>Je suis Brazza AI, une IA développée par NGANGA Ruben Oldeche.</p></div>`;
+}
+if(low.includes('es tu chatgpt')||low.includes('es-tu chatgpt')||low.includes('tu es chatgpt')){
+return `<div class="md"><p>Non. Je suis <b>Brazza AI</b>, créé par <b>NGANGA Ruben Oldeche</b> à Brazzaville. Je connais Brazzaville et Pointe-Noire, et je parle français, anglais et un peu lingala. 😊</p></div>`;
+}
+
+history.push({role:"user",content:txt + (userLat? ` [Pos:${userLat},${userLng}]` : '')});
+saveMem();
+const hs=history.slice(-8).map((m,i,a)=>({role:m.role,content:(m.role==='assistant'&&i<a.length-1)?String(m.content).slice(0,700):m.content}));
+const lim=[{role:"system",content:buildSystem(txt)},...hs];
+let err=null;
+for(let k=0;k<2;k++){
+try{
+const j=await postJSON('',{messages:lim,temperature:0.4,max_tokens:1500,effort:'low'},58000);
+if(j.reply){
+history.push({role:"assistant",content:j.reply});
+saveMem();
+maybeSummarize();
+return md(j.reply);
+}
+err=new Error(j.error||"réponse vide");
+if(k===0&&/429|rate|limit|quota/i.test(String(j.error||''))){
+typing.textContent='Le service est occupé, nouvelle tentative...';
+await sleep(6000);
+continue;
+}
+break;
+}catch(e){err=e;break;}
+}
+history.pop();
+saveMem();
+return errHtml(err);
+}
+
+micBtn.onclick=()=>{
+unlockSpeech();
+if(speaking){stopSpeak();return;}
+if(recording){stopRecording(true);return;}
+if(busy)return;
+startRecording();
+};
+
+async function handle(txt){
+let low=norm(txt);
+
+if(/^\s*(à propos|a propos|inviter|inviter un ami|about)\s*[.!?]*\s*$/.test(low)){
+showAbout();
+return;
+}
+if(/^\s*(historique|mes conversations|conversations|mes discussions|historique des conversations)\s*[.!?]*\s*$/.test(low)){
+showHistory();
+return;
+}
+if(/^\s*(apprendre|apprendre les langues|apprendre une langue|langues|quiz|vocabulaire|grammaire)\s*[.!?]*\s*$/.test(low)){
+showLab();
+return;
+}
+if(/^\s*(traduire|traduction|mode traduction)\s*[.!?]*\s*$/.test(low)){
+transMenu();
+return;
+}
+if(/^\s*(business|assistant business|entreprise)\s*[.!?]*\s*$/.test(low)){
+showBiz();
+return;
+}
+if(/^\s*(résumer|resumer|résumé|resume|résumer un texte|resumer un texte)\s*[.!?]*\s*$/.test(low)){
+showSum();
+return;
+}
+const rm=txt.match(/^\s*(?:retiens|souviens[- ]toi|n['’]oublie pas|mémorise)\s*(?:bien\s*)?(?:que\s*|:\s*)?([\s\S]+)$/i);
+if(rm&&rm[1].trim().length>2){
+notes.push(rm[1].trim().slice(0,600));
+while(notes.join(" ").length>3500&&notes.length>1)notes.shift();
+saveMem();
+addMsg(`C'est noté et gardé en mémoire. Je m'en souviendrai même après avoir fermé l'application. 👍`,'bot');
+speakText("C'est noté, je m'en souviendrai.");
+return;
+}
+if(low.replace(/[?!. ]/g,'')==='mamémoire'||low.includes('que sais-tu de moi')||low.includes('montre ta mémoire')){
+let m="<b>Ma mémoire</b><br>";
+m+=notes.length?"<br><b>Choses à retenir :</b><br>"+notes.map(n=>"- "+esc(n)).join("<br>"):"<br>Rien noté avec « Retiens » pour l'instant.";
+if(summary)m+="<br><br><b>Résumé de nos conversations :</b><br>"+esc(summary);
+if(pending.length)m+="<br><br><b>Fin de la dernière conversation (en cours de résumé) :</b><br>"+esc(transcript(pending.slice(-8),160)).replace(/\n/g,"<br>");
+addMsg(m,'bot');
+return;
+}
+if(low.replace(/[?!. ]/g,'')==='oublietout'||low.includes('efface ta mémoire')){
+wipeMemory();
+return;
+}
+if(transMode){
+const k=low.replace(/[?!. ]/g,'');
+if(k==='stop'||k==='quitter'||k==='annule'||k==='menu'){transStop();return;}
+await doTranslate(txt);
+return;
+}
+if(bizWait){
+const k=low.replace(/[?!. ]/g,'');
+if(k==='stop'||k==='quitter'||k==='annule'||k==='menu'){bizWait=null;addMsg("D'accord, j'ai laissé tomber.",'bot');return;}
+const w=bizWait;bizWait=null;
+if(w==='vocab'){await labVocabRun(txt.slice(0,80),-1);return;}
+if(w==='gram'){await labGrammarRun(txt.slice(0,120),-1);return;}
+if(w==='sale')await bizRun("Écris 3 versions courtes d'un message de vente WhatsApp (ton amical, style Brazzaville, avec un appel à l'action) pour ce produit. Pas d'exagération, pas de fausses promesses, pas de fausses promotions ni de faux témoignages. Produit: "+txt.slice(0,800),"Messages de vente WhatsApp");
+else await bizRun("Fais un mini plan d'activité simple pour cette idée à Brazzaville: ce que je vends et à qui, ce qu'il faut acheter (budget approximatif), le prix et la marge à viser, comment trouver mes premiers clients, 3 premiers pas à faire cette semaine, et les principaux risques. Idée: "+txt.slice(0,800),"Mini plan d'activité");
+return;
+}
+if(pendingImage&&low.replace(/[?!. ]/g,'')==='annule'){
+pendingImage=null;
+addMsg(`D'accord, j'ai laissé tomber l'image.`,'bot');
+return;
+}
+if(pendingImage){
+const img=pendingImage;pendingImage=null;
+await doImage(txt,img);
+return;
+}
+if(IMG_RE.test(low)||IMG_RE2.test(low)){
+await doImage(txt,null);
+return;
+}
+
+if(low.includes('où est')||low.includes('ou est')||low.includes('comment aller')||low.includes('direction')||low.includes('marché')||low.includes('aéroport')||low.includes('chu')||low.includes('pharmacie')){
+let place=findPlace(txt);
+if(place){
+typing.style.display='block';typing.textContent='Recherche de l\'itinéraire...';
+let ans=await callBrain(`User demande direction pour ${place.n} (${place.d||''}) à ${place.lat},${place.lng}. Donne itinéraire détaillé style taximan brazzavillois avec repères, quartiers traversés, prix taxi, durée. Précise que les prix et durées sont approximatifs. User pos: ${userLat},${userLng}`);
+typing.style.display='none';
+addMsg(`<b>${place.n}</b>${place.d?' - '+place.d:''}<br><br>${ans}`,'bot',isErr(ans)?false:true);
+showMap(place.lat,place.lng,place.n);
+speakText(ans);
+return;
+}
+}
+
+typing.style.display='block';typing.textContent='Brazza AI réfléchit...';
+let a=await callBrain(txt);typing.style.display='none';
+addMsg(a,'bot',isErr(a)?'retry':true,txt);
+speakText(a);
+}
+
+sendBtn.onclick=async()=>{
+unlockSpeech();
+const txt=input.value.trim();
+if(!txt){toggleVoice();return;}
+if(busy)return;
+if(speaking)stopSpeak();
+if(recording)stopRecording(false);
+busy=true;
+try{
+addMsg(esc(txt),'user');input.value='';updateSendBtn();
+await handle(txt);
+}finally{busy=false;}
+};
+input.addEventListener('input',updateSendBtn);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&input.value.trim()){e.preventDefault();sendBtn.click();}});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+</body></html>
