@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test recherche</title><style>body{font-family:-apple-system,sans-serif;background:#1f1f1e;color:#ececea;padding:20px;max-width:640px;margin:auto}button{font-size:17px;padding:14px;border-radius:12px;border:0;background:#2fd48c;color:#07251a;font-weight:600;width:100%;margin:8px 0}pre{background:#111;padding:12px;border-radius:10px;white-space:pre-wrap;word-break:break-word;font-size:13px}</style></head><body><h2>Test de la recherche</h2><p>Appuie sur un bouton, attends jusqu'à 40 secondes, puis envoie-moi une capture.</p>
+<button onclick="go('/search',{query:'actualité du Congo Brazzaville'})">1. Tester la recherche sur internet</button>
+<button onclick="go('',{messages:[{role:'user',content:'Dis bonjour en trois mots'}],max_tokens:100})">2. Tester la réponse normale</button>
+<pre id="o">En attente...</pre>
+<script>
+const R="https://siri-ya-brazza.z4t59vhyht.workers.dev";
+async function go(path,body){
+const o=document.getElementById('o');o.textContent='Test en cours...';
+const t0=Date.now();
+try{
+const r=await fetch(R+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const txt=await r.text();
+let j=null;try{j=JSON.parse(txt);}catch(e){}
+let v;
+if(j&&j.reply)v='RÉSULTAT : OK';
+else if(j&&/Message vide/.test(j.error||''))v="RÉSULTAT : le relais n'a pas encore la recherche (main.js ou wrangler.jsonc non pris en compte).";
+else if(r.status===403)v="RÉSULTAT : accès refusé (adresse du site non autorisée).";
+else v="RÉSULTAT : erreur côté recherche ou Groq (voir le détail).";
+o.textContent=v+'\nCode HTTP : '+r.status+'\nDurée : '+Math.round((Date.now()-t0)/1000)+' s\nSources : '+(j&&j.sources?j.sources.length:'-')+'\n\n'+txt.slice(0,900);
+}catch(e){o.textContent='RÉSULTAT : le serveur ne répond pas ('+e.message+')';}
+}
+</script></body></html>
